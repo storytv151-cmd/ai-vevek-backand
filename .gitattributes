@@ -1,0 +1,11 @@
+main_server/.env filter=git-crypt diff=git-crypt
+memorable_server/.env filter=git-crypt diff=git-crypt
+message_server/.env filter=git-crypt diff=git-crypt
+news_server/.env filter=git-crypt diff=git-crypt
+notification_server/.env filter=git-crypt diff=git-crypt
+user_server/.env filter=git-crypt diff=git-crypt
+
+notification_server/credentials/googleLoginCredential.json filter=git-crypt diff=git-crypt
+
+message_server/dist.bak-20261011/server.js filter=git-crypt diff=git-crypt
+message_server/src.bak-20261011/server.ts filter=git-crypt diff=git-crypt

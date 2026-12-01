@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  user_server:
+    build:
+      dockerfile: Dockerfile
+      context: .
+    ports:
+      - "5001:5001"
+    restart: always
+    env_file:
+      - .env

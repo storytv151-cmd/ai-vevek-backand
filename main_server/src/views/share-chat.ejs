@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sharing Message - StudyMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Lato", sans-serif;
+        margin: 0;
+        padding: 20px;
+        width: 100%;
+        min-height: 100vh;
+        background-color: #010908;
+        overflow-x: hidden;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background-color: #010908;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(103, 58, 183, 0.1),
+          0 1px 3px rgba(103, 58, 183, 0.08);
+      }
+
+      .h1 {
+        text-decoration: underline #cec8cf;
+        font-size: 1.2em;
+        color: #faf4fb;
+      }
+
+      h1 {
+        text-align: center;
+        text-decoration: underline #cccacc;
+        font-size: 2em;
+        color: #faf4fb;
+        margin-bottom: 20px;
+      }
+
+      h1 a {
+        color: #faf4fb;
+        text-decoration: none;
+      }
+
+      .alert-msg {
+        display: flex;
+        padding: 15px;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        background: linear-gradient(
+          301deg,
+          rgba(255, 255, 255, 0.05) 13.53%,
+          rgba(255, 255, 255, 0.01) 121.91%
+        );
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .alert-msg img {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .alert-msg-text {
+        color: rgba(255, 255, 255, 0.9);
+        font-family: Lato;
+        font-size: 15px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 1.4;
+      }
+
+      .message-container {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        max-width: 100%;
+        overflow-y: auto;
+        padding-right: 10px;
+      }
+
+      .message {
+        padding: 15px;
+        border-radius: 10px;
+        max-width: 75%;
+        word-wrap: break-word;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: linear-gradient(
+          301deg,
+          rgba(255, 255, 255, 0.05) 13.53%,
+          rgba(255, 255, 255, 0.01) 121.91%
+        );
+      }
+
+      .user-message {
+        align-self: flex-end;
+        color: #e0e0e0;
+      }
+
+      .bot-message {
+        align-self: flex-start;
+        color: #e0e0e0;
+      }
+
+      .botUserName {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .botUserName img {
+        flex-shrink: 0;
+      }
+
+      .bot-name {
+        font-weight: 700;
+        color: #fff;
+        font-size: 1.1em;
+      }
+
+      .message-content {
+        width: 100%;
+        color: #e0e0e0;
+        line-height: 1.6;
+      }
+
+      .message-content p {
+        margin: 8px 0;
+      }
+
+      .message-content p:first-child {
+        margin-top: 0;
+      }
+
+      .message-content p:last-child {
+        margin-bottom: 0;
+      }
+
+      .message-content strong {
+        font-weight: 700;
+        color: #fff;
+      }
+
+      .message-content ul,
+      .message-content ol {
+        margin: 10px 0;
+        padding-left: 25px;
+      }
+
+      .message-content li {
+        margin: 5px 0;
+      }
+
+      .message-content code {
+        background-color: rgba(255, 255, 255, 0.1);
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-family: 'Courier New', monospace;
+      }
+
+      .message-content pre {
+        background-color: rgba(255, 255, 255, 0.05);
+        padding: 12px;
+        border-radius: 6px;
+        overflow-x: auto;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .message-content pre code {
+        background-color: transparent;
+        padding: 0;
+      }
+
+      .attachment-container {
+        margin: 10px 0;
+      }
+
+      .downPdf,
+      .downImg {
+        position: relative;
+        width: fit-content;
+        margin: 10px 0;
+        display: inline-block;
+      }
+
+      .downPdf a,
+      .downImg a {
+        text-decoration: none;
+      }
+
+      .download-btn {
+        display: inline-block;
+        padding: 8px;
+        color: #000;
+        background-color: #e3f2fd;
+        text-decoration: none;
+        border-radius: 5px;
+        font-size: 0.9em;
+        width: 20px;
+        height: 20px;
+        position: absolute;
+        right: -5px;
+        bottom: 5px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .download-btn:hover {
+        background-color: #bbdefb;
+      }
+
+      .download-btn-img {
+        display: inline-block;
+        padding: 8px;
+        color: #000;
+        background-color: #ddd3df;
+        text-decoration: none;
+        border-radius: 5px;
+        font-size: 0.9em;
+        width: 20px;
+        height: 20px;
+        position: absolute;
+        right: 5px;
+        bottom: 10px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .download-btn-img:hover {
+        background-color: #c5b8c7;
+      }
+
+      .imgDiv {
+        width: 100%;
+        height: auto;
+        max-width: 320px;
+        border-radius: 8px;
+        display: block;
+      }
+
+      .pdfImg,
+      .txtImg {
+        width: 70px;
+        height: auto;
+      }
+
+      .timestamp {
+        font-size: 0.85em;
+        color: #888;
+        margin-top: 8px;
+        font-style: italic;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 10px;
+        }
+
+        .container {
+          padding: 15px;
+        }
+
+        .message {
+          max-width: 85%;
+          padding: 12px;
+        }
+
+        h1 {
+          font-size: 1.5em;
+        }
+
+        .alert-msg-text {
+          font-size: 14px;
+        }
+
+        .imgDiv {
+          max-width: 250px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .message {
+          max-width: 90%;
+          padding: 10px;
+          font-size: 0.95em;
+        }
+
+        h1 {
+          font-size: 1.3em;
+        }
+
+        .bot-name {
+          font-size: 1em;
+        }
+
+        .botUserName img {
+          width: 30px;
+          height: 30px;
+        }
+
+        .imgDiv {
+          max-width: 200px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>
+        <a class="h1" href="">AI-CHATBOT</a>
+      </h1>
+
+      <div class="alert-msg">
+        <img src="/info.svg" alt="info Icon" />
+        <span class="alert-msg-text">
+          This conversation may reflect the link creator's personalized data,
+          which isn't shared and can meaningfully change how the model responds.
+        </span>
+      </div>
+
+      <div class="message-container">
+        <% messages.forEach(message => { %>
+        <div class="message <%= message.role.toLowerCase() === 'user' ? 'user-message' : 'bot-message' %>">
+          
+          <% if (message.role.toLowerCase() !== 'user') { %>
+          <div class="botUserName">
+            <img src="/gpt-svg.svg" alt="Bot Icon" width="35" height="35" />
+            <div class="bot-name">Assistant</div>
+          </div>
+          <% } %>
+
+          <% if (message.imageUrl && message.imageUrl.length > 0) { %>
+          <div class="attachment-container">
+            <% message.imageUrl.forEach(url => { %>
+              <% if (url.endsWith('.pdf')) { %>
+              <div class="downPdf">
+                <a href="https://bitcorpen2.sgp1.cdn.digitaloceanspaces.com/<%= url %>" download>
+                  <img src="/download.png" alt="Download PDF" class="download-btn" />
+                </a>
+                <img src="/pdf.png" alt="PDF File" class="pdfImg" />
+              </div>
+              <% } else if (url.endsWith('.txt')) { %>
+              <div class="downPdf">
+                <a href="https://bitcorpen2.sgp1.cdn.digitaloceanspaces.com/<%= url %>" download>
+                  <img src="/download.png" alt="Download TXT" class="download-btn" />
+                </a>
+                <img src="/txt.png" alt="TXT File" class="txtImg" />
+              </div>
+              <% } else { %>
+              <div class="downImg">
+                <img src="https://bitcorpen2.sgp1.cdn.digitaloceanspaces.com/<%= url %>" alt="Message Image" class="imgDiv" />
+                <a href="https://bitcorpen2.sgp1.cdn.digitaloceanspaces.com/<%= url %>" download>
+                  <img src="/download.png" alt="Download Image" class="download-btn-img" />
+                </a>
+              </div>
+              <% } %>
+            <% }); %>
+          </div>
+          <% } %>
+
+          <div class="message-content" data-markdown="<%= message.message.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') %>"></div>
+          
+          <div class="timestamp">
+            <%= new Date(message.createdAt).toLocaleDateString('en-US', { 
+              year: 'numeric', 
+              month: 'short', 
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            }) %>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <script>
+      // Convert markdown to HTML for all messages
+      document.querySelectorAll('.message-content').forEach(el => {
+        const markdown = el.getAttribute('data-markdown');
+        el.innerHTML = marked.parse(markdown);
+      });
+    </script>
+  </body>
+</html>

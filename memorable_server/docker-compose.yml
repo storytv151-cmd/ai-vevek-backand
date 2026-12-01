@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  memorable_server:
+    build:
+      dockerfile: Dockerfile
+      context: .
+    ports:
+      - "5003:5003"
+    restart: always
+    env_file:
+      - .env

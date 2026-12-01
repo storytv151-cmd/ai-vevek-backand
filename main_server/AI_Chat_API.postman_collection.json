@@ -1,0 +1,1848 @@
+{
+	"info": {
+		"_postman_id": "ai-chat-main-server-collection",
+		"name": "AI Chat - Main Server API",
+		"description": "Complete API collection for the AI Chat Main Server (API Gateway). All routes are prefixed with /:type/ pattern.\n\nBase URL: http://localhost:{{PORT}} (default 3001)\n\nAuthentication: Most endpoints require an Authorization header with a JWT token.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "BASE_URL",
+			"value": "http://localhost:3001",
+			"type": "string"
+		},
+		{
+			"key": "AUTH_TOKEN",
+			"value": "your_jwt_token_here",
+			"type": "string"
+		},
+		{
+			"key": "SESSION_ID",
+			"value": "session_id_here",
+			"type": "string"
+		},
+		{
+			"key": "MESSAGE_ID",
+			"value": "message_id_here",
+			"type": "string"
+		},
+		{
+			"key": "PROJECT_ID",
+			"value": "project_id_here",
+			"type": "string"
+		},
+		{
+			"key": "GPT_ID",
+			"value": "gpt_id_here",
+			"type": "string"
+		},
+		{
+			"key": "NEWS_ID",
+			"value": "news_id_here",
+			"type": "string"
+		},
+		{
+			"key": "REMINDER_ID",
+			"value": "reminder_id_here",
+			"type": "string"
+		},
+		{
+			"key": "TODO_ID",
+			"value": "todo_id_here",
+			"type": "string"
+		},
+		{
+			"key": "USER_ID",
+			"value": "user_id_here",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "👤 User",
+			"description": "User management endpoints — login, registration, profile, logout, and account deletion.",
+			"item": [
+				{
+					"name": "Get User Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", ""]
+						},
+						"description": "Fetches the authenticated user's profile information."
+					}
+				},
+				{
+					"name": "Get User Subscription",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/subscription",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "subscription"]
+						},
+						"description": "Fetches user subscription details."
+					}
+				},
+				{
+					"name": "Create Guest User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"deviceId\": \"unique-device-id\",\n\t\"platform\": \"android\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/user/guest",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "guest"]
+						},
+						"description": "Creates a new guest user account. Returns user data and x-auth-token in response headers."
+					}
+				},
+				{
+					"name": "Create Google User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "google-id-token",
+								"value": "google_oauth_id_token_here",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"user@gmail.com\",\n\t\"name\": \"John Doe\",\n\t\"profileImage\": \"https://example.com/photo.jpg\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/user/google",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "google"]
+						},
+						"description": "Creates/authenticates a user via Google OAuth. Requires google-id-token header. Returns x-auth-token."
+					}
+				},
+				{
+					"name": "Create Apple User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "apple-id-token",
+								"value": "apple_oauth_id_token_here",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"email\": \"user@icloud.com\",\n\t\"name\": \"John Doe\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/user/apple",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "apple"]
+						},
+						"description": "Creates/authenticates a user via Apple Sign In. Requires apple-id-token header. Returns x-auth-token."
+					}
+				},
+				{
+					"name": "Logout User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/user/logout",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "logout"]
+						},
+						"description": "Logs out the authenticated user."
+					}
+				},
+				{
+					"name": "Delete Account",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/user/delete",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "delete"]
+						},
+						"description": "Permanently deletes the authenticated user's account."
+					}
+				},
+				{
+					"name": "Request Feature",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"feature\": \"Dark mode support\",\n\t\"description\": \"Please add dark mode to the app\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/user/request-for-feature",
+							"host": ["{{BASE_URL}}"],
+							"path": ["user", "request-for-feature"]
+						},
+						"description": "Allows users to submit feature requests."
+					}
+				}
+			]
+		},
+		{
+			"name": "💬 Session",
+			"description": "Chat session management — create, list, update, delete, archive sessions.",
+			"item": [
+				{
+					"name": "Create Session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"New Chat Session\",\n\t\"model\": \"gpt-4\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/session/create",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "create"]
+						},
+						"description": "Creates a new chat session."
+					}
+				},
+				{
+					"name": "Get All Sessions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "all"]
+						},
+						"description": "Fetches all sessions for the authenticated user."
+					}
+				},
+				{
+					"name": "Search Sessions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/search?query=hello",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "search"],
+							"query": [
+								{
+									"key": "query",
+									"value": "hello"
+								}
+							]
+						},
+						"description": "Searches sessions by query string."
+					}
+				},
+				{
+					"name": "Update Session",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"Updated Session Title\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/session/update/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "update", "{{SESSION_ID}}"]
+						},
+						"description": "Updates a specific session by ID."
+					}
+				},
+				{
+					"name": "Delete Session",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/delete/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "delete", "{{SESSION_ID}}"]
+						},
+						"description": "Deletes a specific session by ID."
+					}
+				},
+				{
+					"name": "Delete All Sessions",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/delete/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "delete", "all"]
+						},
+						"description": "Deletes all sessions for the authenticated user."
+					}
+				},
+				{
+					"name": "Archive Session",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/archive/add/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "archive", "add", "{{SESSION_ID}}"]
+						},
+						"description": "Archives a specific session."
+					}
+				},
+				{
+					"name": "Get All Archived Sessions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/archive/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "archive", "all"]
+						},
+						"description": "Fetches all archived sessions."
+					}
+				},
+				{
+					"name": "Search Archived Sessions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/archive/search?query=hello",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "archive", "search"],
+							"query": [
+								{
+									"key": "query",
+									"value": "hello"
+								}
+							]
+						},
+						"description": "Searches archived sessions by query."
+					}
+				},
+				{
+					"name": "Remove Session from Archive",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/session/archive/remove/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["session", "archive", "remove", "{{SESSION_ID}}"]
+						},
+						"description": "Removes a session from archive (unarchive)."
+					}
+				}
+			]
+		},
+		{
+			"name": "📨 Message",
+			"description": "Chat message endpoints — send messages, get history, like/dislike, share, and library.",
+			"item": [
+				{
+					"name": "Create Message (SSE Stream via Axios)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"sessionId\": \"{{SESSION_ID}}\",\n\t\"message\": \"Hello, how are you?\",\n\t\"model\": \"gpt-4\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/message/",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", ""]
+						},
+						"description": "Creates a new message and streams the AI response via SSE (Server-Sent Events) using Axios proxy."
+					}
+				},
+				{
+					"name": "Create Message (SSE Stream via Redis PubSub)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"sessionId\": \"{{SESSION_ID}}\",\n\t\"message\": \"Hello, how are you?\",\n\t\"model\": \"gpt-4\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/message/create",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "create"]
+						},
+						"description": "Creates a new message and streams the AI response via Redis PubSub + SSE. This is the faster path using Redis channels."
+					}
+				},
+				{
+					"name": "Get All Messages by Session",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/message/all/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "all", "{{SESSION_ID}}"]
+						},
+						"description": "Fetches all messages for a given session ID. Supports pagination via query params."
+					}
+				},
+				{
+					"name": "Get Memorable Chats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/message/memorable-chats",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "memorable-chats"]
+						},
+						"description": "Fetches all memorable/starred chats."
+					}
+				},
+				{
+					"name": "Share Session Messages (Renders HTML)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BASE_URL}}/message/share/{{SESSION_ID}}/{{USER_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "share", "{{SESSION_ID}}", "{{USER_ID}}"]
+						},
+						"description": "Returns a rendered HTML page (EJS template) with the chat messages for sharing. No auth required."
+					}
+				},
+				{
+					"name": "Get Library",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/message/library",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "library"]
+						},
+						"description": "Fetches the message library data."
+					}
+				},
+				{
+					"name": "Like/Dislike Message",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"action\": \"like\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/message/like-dislike/{{MESSAGE_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "like-dislike", "{{MESSAGE_ID}}"]
+						},
+						"description": "Likes or dislikes a specific message by ID."
+					}
+				},
+				{
+					"name": "Clear All Messages in Session",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/message/clear-messages/{{SESSION_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["message", "clear-messages", "{{SESSION_ID}}"]
+						},
+						"description": "Deletes all messages within a specific session."
+					}
+				}
+			]
+		},
+		{
+			"name": "📁 Project",
+			"description": "Project management — group sessions into projects.",
+			"item": [
+				{
+					"name": "Create Project",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"My Project\",\n\t\"description\": \"A project to organize my chat sessions\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/project/create",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "create"]
+						},
+						"description": "Creates a new project."
+					}
+				},
+				{
+					"name": "Get All Projects",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/project/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "all"]
+						},
+						"description": "Fetches all projects for the authenticated user."
+					}
+				},
+				{
+					"name": "Update Project",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"Updated Project Name\",\n\t\"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/project/update/{{PROJECT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "update", "{{PROJECT_ID}}"]
+						},
+						"description": "Updates a project by ID."
+					}
+				},
+				{
+					"name": "Delete Project",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/project/delete/{{PROJECT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "delete", "{{PROJECT_ID}}"]
+						},
+						"description": "Deletes a project by ID."
+					}
+				},
+				{
+					"name": "Add Sessions to Project",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"sessionIds\": [\"session_id_1\", \"session_id_2\"]\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/project/add-sessions/{{PROJECT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "add-sessions", "{{PROJECT_ID}}"]
+						},
+						"description": "Adds session IDs to a project."
+					}
+				},
+				{
+					"name": "Remove Sessions from Project",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"sessionIds\": [\"session_id_1\"]\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/project/remove-sessions/{{PROJECT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "remove-sessions", "{{PROJECT_ID}}"]
+						},
+						"description": "Removes session IDs from a project."
+					}
+				},
+				{
+					"name": "Remove PDF from Project",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"pdfId\": \"pdf_id_here\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/project/remove-pdf/{{PROJECT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["project", "remove-pdf", "{{PROJECT_ID}}"]
+						},
+						"description": "Removes a PDF attachment from a project."
+					}
+				}
+			]
+		},
+		{
+			"name": "🤖 GPTs",
+			"description": "Custom GPT management — create, browse, rate/review custom GPT personas.",
+			"item": [
+				{
+					"name": "Create GPT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"Code Helper\",\n\t\"description\": \"An AI assistant specialized in coding\",\n\t\"instructions\": \"You are a helpful coding assistant...\",\n\t\"category\": \"Programming\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/create",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "create"]
+						},
+						"description": "Creates a new custom GPT configuration."
+					}
+				},
+				{
+					"name": "Get All GPTs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "all"]
+						},
+						"description": "Fetches all GPTs. Supports query param filters."
+					}
+				},
+				{
+					"name": "Search GPTs",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/search?query=coding",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "search"],
+							"query": [
+								{
+									"key": "query",
+									"value": "coding"
+								}
+							]
+						},
+						"description": "Searches GPTs by query string."
+					}
+				},
+				{
+					"name": "Get GPT Categories",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/categories",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "categories"]
+						},
+						"description": "Fetches all available GPT category names."
+					}
+				},
+				{
+					"name": "Get GPT by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/{{GPT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "{{GPT_ID}}"]
+						},
+						"description": "Fetches a specific GPT by its ID."
+					}
+				},
+				{
+					"name": "Update GPT by ID",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"name\": \"Updated GPT Name\",\n\t\"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/{{GPT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "{{GPT_ID}}"]
+						},
+						"description": "Updates a GPT by its ID."
+					}
+				},
+				{
+					"name": "Delete GPT by ID",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/{{GPT_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "{{GPT_ID}}"]
+						},
+						"description": "Deletes a specific GPT by ID."
+					}
+				},
+				{
+					"name": "Delete All GPTs",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "all"]
+						},
+						"description": "Deletes all GPTs for the authenticated user."
+					}
+				},
+				{
+					"name": "Rate & Review GPT",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"gptId\": \"{{GPT_ID}}\",\n\t\"rating\": 5,\n\t\"review\": \"Excellent GPT for coding!\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/GPTs/rate-review",
+							"host": ["{{BASE_URL}}"],
+							"path": ["GPTs", "rate-review"]
+						},
+						"description": "Submits a rating and review for a GPT."
+					}
+				}
+			]
+		},
+		{
+			"name": "🔔 Memorable",
+			"description": "Memorable items — reminders, todo lists, and memorable messages.",
+			"item": [
+				{
+					"name": "Create Memorable",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"type\": \"reminder\",\n\t\"content\": \"Remember to check the report\",\n\t\"date\": \"2025-01-15T10:00:00Z\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/create",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "create"]
+						},
+						"description": "Creates a new memorable item from a chat context."
+					}
+				},
+				{
+					"name": "Get All Memorable Messages",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/messages",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "messages"]
+						},
+						"description": "Fetches all memorable messages."
+					}
+				},
+				{
+					"name": "--- Reminders ---",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "",
+							"host": [""]
+						},
+						"description": "Separator for Reminder endpoints."
+					}
+				},
+				{
+					"name": "Create Manual Reminder",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"Doctor Appointment\",\n\t\"description\": \"Visit Dr. Smith at 3 PM\",\n\t\"date\": \"2025-01-20T15:00:00Z\",\n\t\"priority\": \"high\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/manual/reminder",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "manual", "reminder"]
+						},
+						"description": "Creates a manual reminder entry."
+					}
+				},
+				{
+					"name": "Get Reminder Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/reminder/dashboard",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "reminder", "dashboard"]
+						},
+						"description": "Fetches reminder dashboard data (stats, upcoming, etc.)."
+					}
+				},
+				{
+					"name": "Get All Reminders",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/all-reminder?filter=all&sort=date",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "all-reminder"],
+							"query": [
+								{
+									"key": "filter",
+									"value": "all"
+								},
+								{
+									"key": "sort",
+									"value": "date"
+								}
+							]
+						},
+						"description": "Fetches all reminders with optional filter and sort query params."
+					}
+				},
+				{
+					"name": "Search Reminders",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/reminder/search?query=doctor",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "reminder", "search"],
+							"query": [
+								{
+									"key": "query",
+									"value": "doctor"
+								}
+							]
+						},
+						"description": "Searches reminders by query string."
+					}
+				},
+				{
+					"name": "Update Reminder",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"Updated Reminder Title\",\n\t\"date\": \"2025-01-21T10:00:00Z\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/reminder/{{REMINDER_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "reminder", "{{REMINDER_ID}}"]
+						},
+						"description": "Updates a reminder by ID."
+					}
+				},
+				{
+					"name": "Delete Reminder",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/reminder/{{REMINDER_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "reminder", "{{REMINDER_ID}}"]
+						},
+						"description": "Deletes a reminder by ID."
+					}
+				},
+				{
+					"name": "Get Month-Wise Memorable",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/1/2025",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "1", "2025"]
+						},
+						"description": "Fetches memorable items for a specific month and year. Path: /:month/:year"
+					}
+				},
+				{
+					"name": "--- Todo Lists ---",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "",
+							"host": [""]
+						},
+						"description": "Separator for Todo endpoints."
+					}
+				},
+				{
+					"name": "Create Manual Todo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"Shopping List\",\n\t\"items\": [\n\t\t{ \"text\": \"Buy groceries\", \"completed\": false },\n\t\t{ \"text\": \"Pick up laundry\", \"completed\": false }\n\t]\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/manual/todo",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "manual", "todo"]
+						},
+						"description": "Creates a new manual todo list."
+					}
+				},
+				{
+					"name": "Get All Todo Lists",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo"]
+						},
+						"description": "Fetches all todo lists."
+					}
+				},
+				{
+					"name": "Update Todo List Title",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"oldTitle\": \"Shopping List\",\n\t\"newTitle\": \"Grocery List\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo/title",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo", "title"]
+						},
+						"description": "Updates a todo list's title."
+					}
+				},
+				{
+					"name": "Reorder Todo Items",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"title\": \"Shopping List\",\n\t\"order\": [\"item_id_2\", \"item_id_1\", \"item_id_3\"]\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo/reorder",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo", "reorder"]
+						},
+						"description": "Reorders todo items within a list."
+					}
+				},
+				{
+					"name": "Remove Todo Description",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"todoId\": \"{{TODO_ID}}\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo/remove/description",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo", "remove", "description"]
+						},
+						"description": "Removes the description from a todo item."
+					}
+				},
+				{
+					"name": "Update Todo Item",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"text\": \"Updated todo text\",\n\t\"completed\": true\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo/{{TODO_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo", "{{TODO_ID}}"]
+						},
+						"description": "Updates a specific todo item by ID."
+					}
+				},
+				{
+					"name": "Delete Todo Item",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/memorable/todo/{{TODO_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["memorable", "todo", "{{TODO_ID}}"]
+						},
+						"description": "Deletes a specific todo item by ID."
+					}
+				}
+			]
+		},
+		{
+			"name": "📰 News",
+			"description": "News feed — browse, save, dislike news articles.",
+			"item": [
+				{
+					"name": "Get All News",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "all"]
+						},
+						"description": "Fetches all news articles. Supports pagination via query params."
+					}
+				},
+				{
+					"name": "Get News Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/details/{{NEWS_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "details", "{{NEWS_ID}}"]
+						},
+						"description": "Fetches details of a specific news article by ID."
+					}
+				},
+				{
+					"name": "Get Keep Reading News",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/keep-reading/{{NEWS_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "keep-reading", "{{NEWS_ID}}"]
+						},
+						"description": "Fetches 'keep reading' related news for a specific article."
+					}
+				},
+				{
+					"name": "Get News Header Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/header-data",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "header-data"]
+						},
+						"description": "Fetches news header/category metadata."
+					}
+				},
+				{
+					"name": "Save News Category",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"categories\": [\"technology\", \"science\", \"health\"]\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/news/saved-category",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "saved-category"]
+						},
+						"description": "Saves preferred news categories for the user."
+					}
+				},
+				{
+					"name": "Toggle Save/Unsave News",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/saved-news/{{NEWS_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "saved-news", "{{NEWS_ID}}"]
+						},
+						"description": "Toggles the saved/unsaved status of a news article."
+					}
+				},
+				{
+					"name": "Get All Saved News",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/saved-news",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "saved-news"]
+						},
+						"description": "Fetches all saved news articles for the user."
+					}
+				},
+				{
+					"name": "Dislike News",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/news/dislike/{{NEWS_ID}}",
+							"host": ["{{BASE_URL}}"],
+							"path": ["news", "dislike", "{{NEWS_ID}}"]
+						},
+						"description": "Marks a news article as disliked (used for recommendation tuning)."
+					}
+				}
+			]
+		},
+		{
+			"name": "📤 Upload",
+			"description": "File upload endpoints — single and multi-file upload to S3.",
+			"item": [
+				{
+					"name": "Upload Single Media",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/upload/media",
+							"host": ["{{BASE_URL}}"],
+							"path": ["upload", "media"]
+						},
+						"description": "Uploads a single media file to S3. Returns the uploaded file's URL, MIME type, and S3 ID. Also publishes to Redis for downstream processing."
+					}
+				},
+				{
+					"name": "Upload Multiple Media",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								},
+								{
+									"key": "file",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/upload/multi-media",
+							"host": ["{{BASE_URL}}"],
+							"path": ["upload", "multi-media"]
+						},
+						"description": "Uploads multiple media files to S3 in parallel. Returns array of uploaded files data."
+					}
+				}
+			]
+		},
+		{
+			"name": "🧠 AI Models",
+			"description": "AI model listing endpoint.",
+			"item": [
+				{
+					"name": "Get All AI Models",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/models/all",
+							"host": ["{{BASE_URL}}"],
+							"path": ["models", "all"]
+						},
+						"description": "Fetches all available AI models."
+					}
+				}
+			]
+		},
+		{
+			"name": "💳 Subscription",
+			"description": "Subscription management endpoint.",
+			"item": [
+				{
+					"name": "Create Subscription",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"plan\": \"premium\",\n\t\"duration\": \"monthly\",\n\t\"paymentToken\": \"payment_token_here\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/subscription",
+							"host": ["{{BASE_URL}}"],
+							"path": ["subscription"]
+						},
+						"description": "Creates a new subscription for the authenticated user."
+					}
+				}
+			]
+		},
+		{
+			"name": "📝 Feedback",
+			"description": "User feedback endpoints.",
+			"item": [
+				{
+					"name": "Get All Feedbacks",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{BASE_URL}}/feedback/",
+							"host": ["{{BASE_URL}}"],
+							"path": ["feedback", ""]
+						},
+						"description": "Fetches all feedback entries."
+					}
+				},
+				{
+					"name": "Create Feedback",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "{{AUTH_TOKEN}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\t\"rating\": 5,\n\t\"message\": \"Great app! Love the AI features.\",\n\t\"category\": \"general\"\n}"
+						},
+						"url": {
+							"raw": "{{BASE_URL}}/feedback/",
+							"host": ["{{BASE_URL}}"],
+							"path": ["feedback", ""]
+						},
+						"description": "Creates a new feedback entry."
+					}
+				}
+			]
+		},
+		{
+			"name": "🏠 Health Check",
+			"description": "Server health check endpoint.",
+			"item": [
+				{
+					"name": "Root Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BASE_URL}}/",
+							"host": ["{{BASE_URL}}"],
+							"path": [""]
+						},
+						"description": "Returns a simple JSON response to verify the server is running."
+					}
+				}
+			]
+		}
+	]
+}

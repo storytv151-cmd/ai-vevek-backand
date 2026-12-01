@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  news_server:
+    build:
+      dockerfile: Dockerfile
+      context: .
+    ports:
+      - "5005:5005"
+    restart: always
+    env_file:
+      - .env

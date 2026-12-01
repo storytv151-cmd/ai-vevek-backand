@@ -1,0 +1,8 @@
+**/.env
+**/.env.*
+!**/.env.example
+node_modules/
+**/.env
+**/.env.*
+node_modules/
+user_server/credentials/googleLoginCredential.json
