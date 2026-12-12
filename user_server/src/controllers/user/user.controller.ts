@@ -9,14 +9,25 @@ import { UserModel } from "../../models/user.model";
 import { DeletedUserModel } from "../../models/deletedUser.model";
 import { getFCMToken } from "../../services/fcm.service";
 import { createFeatureRequest } from "../../services/requestForFeature.service";
+import {
+  isReviewerEmail,
+  needsReviewerPremium,
+  REVIEWER_PREMIUM,
+} from "../../utility/reviewer";
 
 export const getUserDetailsController = async (req: Request, res: Response) => {
   try {
     const id = req.authUser._id.toString();
-    const u = await findUser({
+    let u = await findUser({
       query: { _id: id },
       populate: [{ path: "profileImage" }],
     });
+
+    // Play/App Store reviewer bypass
+    if (isReviewerEmail(u?.email) && needsReviewerPremium(u)) {
+      await updateUser({ query: { _id: id }, update: { ...REVIEWER_PREMIUM } });
+      u = { ...u, ...REVIEWER_PREMIUM };
+    }
 
     console.log(u);
 
@@ -177,15 +188,19 @@ export const deleteAccountController = async (req: Request, res: Response) => {
 
     let getFCM = await getFCMToken(_id.toString());
 
-    let notificationObj = {
-      fcmToken: getFCM.fcmToken,
-      title: "Aivana signing off 🤍",
-      body: "We’re sad to see you go. Thank you for being part of Aivana AI. You’re always welcome back anytime.",
-      type: "delete account notification",
-    };
+    // Users without an FCM token (e.g. email signup without FCMToken) get no goodbye
+    // notification; the account is already deleted, so still return 200.
+    if (getFCM?.fcmToken) {
+      let notificationObj = {
+        fcmToken: getFCM.fcmToken,
+        title: "Aivana signing off 🤍",
+        body: "We’re sad to see you go. Thank you for being part of Aivana AI. You’re always welcome back anytime.",
+        type: "delete account notification",
+      };
 
-    let event = "notification-sender-server";
-    await redisClient.publish(event, JSON.stringify(notificationObj));
+      let event = "notification-sender-server";
+      await redisClient.publish(event, JSON.stringify(notificationObj));
+    }
 
     return res.status(StatusCodes.OK).json({
       message: "Account deleted successfully",

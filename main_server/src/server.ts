@@ -50,7 +50,13 @@ app.use((req, _, next) => {
     new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" });
   console.log("API HIT -------------->", info, "\n|\nv\n|\nv\n");
   console.log("req query:-", req.query);
-  console.log("req body:-", req.body);
+  // never log passwords (email + password login)
+  console.log(
+    "req body:-",
+    req.body && typeof req.body === "object" && "password" in req.body
+      ? { ...req.body, password: "***" }
+      : req.body
+  );
   next();
 });
 

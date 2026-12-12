@@ -7,6 +7,7 @@ import {
   findAllSubscriptions,
   updateSubscription,
 } from "../services/subscription.service";
+import { isReviewerEmail } from "./reviewer";
 const cron = require("node-cron");
 const moment = require("moment");
 
@@ -23,6 +24,8 @@ export const taskSchedule = async (date, userId) => {
   // Schedule the task using node-cron
   cron.schedule(`${minute} ${hour} ${day} ${month} *`, async () => {
     const user = await findUser({ query: { _id: userId } });
+    // Play/App Store reviewer bypass: never downgrade reviewer accounts
+    if (isReviewerEmail(user?.email)) return;
     // console.log("your subscription end", new Date());
     const inApp = await findAllSubscriptions({ query: { userId: user._id } });
     if (inApp.length > 0) {

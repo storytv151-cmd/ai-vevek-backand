@@ -8,6 +8,7 @@ import {
   deleteAccountController,
   userRequestForFeaturesController,
   getUsersSubscriptionController,
+  emailAuthController,
 } from "../controllers/user.controller";
 
 export const userRouter = express.Router();
@@ -46,6 +47,15 @@ userRouter.post("/apple", async (req: Request, res: Response) => {
   await createAppleUserController(req, res);
 
   // return res.status(201).set("x-auth-token", token).json(user);
+});
+
+// Email + password login (body is not logged: it contains the password)
+userRouter.post("/email/signup", async (req: Request, res: Response) => {
+  await emailAuthController("signup", req, res);
+});
+
+userRouter.post("/email/login", async (req: Request, res: Response) => {
+  await emailAuthController("login", req, res);
 });
 
 userRouter.post("/logout", async (req: Request, res: Response) => {

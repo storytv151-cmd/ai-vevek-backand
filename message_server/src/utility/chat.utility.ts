@@ -1,4 +1,6 @@
 import { ChatCompletionChunk } from "openai/resources";
+import { toFile } from "openai";
+import { isCreditError } from "./modelAvailability";
 import {
   CLAUDE_AI_PROVIDER,
   DEEPSEEK_AI_PROVIDER,
@@ -757,6 +759,39 @@ export const generateChatResponseForStream = async ({
 // import { GEMINI_AI_PROVIDER } from "./providers"; // assumed present
 // import { uploadMediaToS3 } from "./s3"; // assumed present
 
+// Image generation fallback: Gemini first, OpenAI when Gemini fails (e.g. 402 credits depleted).
+let geminiImageDownUntil = 0;
+const OPENAI_IMAGE_MODEL = "gpt-image-1-mini";
+
+const generateImageWithOpenAI = async (
+  message: string,
+  inputs: { mimeType?: string; data: string }[]
+): Promise<string> => {
+  const prompt = message?.trim() || "Create a beautiful, high quality image.";
+  console.log(`-------- image generating with ${OPENAI_IMAGE_MODEL} (${inputs.length} input images) --------`);
+  const result: any = inputs.length
+    ? await OPEN_AI_PROVIDER.images.edit({
+        model: OPENAI_IMAGE_MODEL,
+        prompt,
+        quality: "medium",
+        image: await Promise.all(
+          inputs.map((img, i) => {
+            const type = /^image\/(png|jpeg|webp)$/.test(img.mimeType || "") ? img.mimeType : "image/png";
+            return toFile(Buffer.from(img.data, "base64"), `input_${i}.${type.split("/")[1]}`, { type });
+          })
+        ),
+      })
+    : await OPEN_AI_PROVIDER.images.generate({
+        model: OPENAI_IMAGE_MODEL,
+        prompt,
+        quality: "medium",
+        size: "1024x1024",
+      });
+  const b64 = result?.data?.[0]?.b64_json;
+  if (!b64) throw new Error("OpenAI returned no image");
+  return b64;
+};
+
 export const generateImageResponse = async ({
   imageUrl = [],
   message,
@@ -851,8 +886,11 @@ export const generateImageResponse = async ({
       }
     }
 
-    // Call Gemini generateContent
-    const response = await GEMINI_AI_PROVIDER.models.generateContent({
+    // Call Gemini generateContent (skipped while Gemini is out of credit; OpenAI makes the image below)
+    let response: any = null;
+    if (Date.now() >= geminiImageDownUntil) {
+      try {
+    response = await GEMINI_AI_PROVIDER.models.generateContent({
       model: "gemini-2.5-flash-image",
       contents,
       config: {
@@ -873,6 +911,11 @@ Never reproduce or amplify explicit or policy-violating content from the user's 
 `
 },
     });
+      } catch (geminiError: any) {
+        console.error("error in gemini image generation", geminiError?.status, geminiError?.message);
+        if (isCreditError(geminiError)) geminiImageDownUntil = Date.now() + 10 * 60 * 1000;
+      }
+    }
 
     // Defensive extraction
     const candidate =
@@ -923,6 +966,22 @@ Never reproduce or amplify explicit or policy-violating content from the user's 
         } catch (e) {
           console.warn("Failed processing inlineData part:", e);
         }
+      }
+    }
+
+    // Gemini failed or returned no image: make it with OpenAI instead
+    if (urls.length === 0) {
+      const inputs = contents.filter((c) => c?.inlineData?.data).map((c) => c.inlineData);
+      const b64 = await generateImageWithOpenAI(message, inputs);
+      const uploadResult = await uploadMediaToS3(
+        "media",
+        Buffer.from(b64, "base64"),
+        "image/png",
+        `images_${Date.now()}.png`
+      );
+      if (uploadResult?.url) {
+        urls.push(uploadResult.url);
+        text = "";
       }
     }
 

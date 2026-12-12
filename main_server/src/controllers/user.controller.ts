@@ -127,6 +127,31 @@ export const createGoogleUserController = async (req: any, res: any) => {
   }
 };
 
+// Email + password login: forward to user_server and pass its status, body and
+// x-auth-token header through unchanged (200 / 400 / 409 / 500).
+export const emailAuthController = async (
+  action: "signup" | "login",
+  req: any,
+  res: any
+) => {
+  try {
+    const userRes = await axios.post(
+      `${process.env.USER_PORT}/auth/email/${action}`,
+      req.body,
+      { validateStatus: () => true }
+    );
+    const token = userRes.headers["x-auth-token"];
+    if (token) res.set("x-auth-token", token);
+    return res.status(userRes.status).json(userRes.data);
+  } catch (error) {
+    console.error(`Error in email ${action}:`, error?.message);
+    return res.status(500).json({
+      success: false,
+      message: "Something happened wrong try again after sometime.",
+    });
+  }
+};
+
 export const createAppleUserController = async (req: any, res: any) => {
   try {
     // console.log("getting data for create user :", req);

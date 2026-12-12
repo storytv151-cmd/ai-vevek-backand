@@ -28,6 +28,30 @@ export const validate_google_login = {
     .required(),
 };
 
+export const validate_email_signup = {
+  body: Joi.object()
+    .keys({
+      firstName: Joi.string().trim().required(),
+      lastName: Joi.string().trim().optional().allow(""),
+      email: Joi.string().trim().lowercase().email().required(),
+      password: Joi.string().min(8).max(128).required(),
+      deviceType: Joi.string().optional().allow(""),
+      FCMToken: Joi.string().optional().allow(""),
+    })
+    .required(),
+};
+
+export const validate_email_login = {
+  body: Joi.object()
+    .keys({
+      email: Joi.string().trim().lowercase().email().required(),
+      password: Joi.string().required(),
+      deviceType: Joi.string().optional().allow(""),
+      FCMToken: Joi.string().optional().allow(""),
+    })
+    .required(),
+};
+
 export const validate_apple_login = {
   body: Joi.object()
     .keys({
