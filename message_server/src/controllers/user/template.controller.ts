@@ -39,13 +39,6 @@ export const createTemplateController = async (req: Request, res: Response) => {
 
 export const getTemplatesController = async (req: Request, res: Response) => {
   try {
-    const user = req.authUser;
-    if (!user) {
-      return res
-        .status(StatusCodes.UNAUTHORIZED)
-        .json({ message: "User not authenticated" });
-    }
-
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const limit = Math.min(Math.max(1, Math.floor(Number(req.query.limit)) || 10), 100);
     const type = req.query.type as string;
@@ -59,6 +52,7 @@ export const getTemplatesController = async (req: Request, res: Response) => {
     const totalCount = await countTemplates({ query });
 
     res.status(StatusCodes.OK).json({
+      success: true,
       data: {
         templates,
         totalCount,
@@ -71,6 +65,6 @@ export const getTemplatesController = async (req: Request, res: Response) => {
     console.error("Error while fetching templates", error);
     res
       .status(StatusCodes.INTERNAL_SERVER_ERROR)
-      .json({ message: "Something went wrong" });
+      .json({ success: false, message: "Something went wrong" });
   }
 };

@@ -26,10 +26,9 @@ export const createTemplateController = async (req: any, res: any) => {
 
 export const getTemplatesController = async (req: any, res: any) => {
   try {
+    const auth = req.headers["authorization"];
     const response = await axios.get(`${process.env.GPTS_PORT}/templates/`, {
-      headers: {
-        Authorization: req.headers["authorization"],
-      },
+      headers: auth ? { Authorization: auth } : {},
       params: req.query || {},
     });
 

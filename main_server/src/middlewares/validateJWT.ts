@@ -7,10 +7,14 @@ import { Request } from "../types/request.types";
 export const validateJWT = async (req: Request, _, next: NextFunction) => {
   const token = req.header("Authorization");
 
+  // Pass errors to next() instead of throwing: a throw inside an async middleware
+  // becomes an unhandled rejection and crashes the process if it is not caught.
   if (!token) {
-    throw new APIError(
-      StatusCodes.UNAUTHORIZED,
-      "Token Not Found. Unauthorized Request. Login Again"
+    return next(
+      new APIError(
+        StatusCodes.UNAUTHORIZED,
+        "Token Not Found. Unauthorized Request. Login Again"
+      )
     );
   }
 
@@ -18,10 +22,9 @@ export const validateJWT = async (req: Request, _, next: NextFunction) => {
   try {
     decode = verifyJWT(token);
   } catch (error) {
-    console.log("Error in verifying token", error);
-    throw new APIError(
-      StatusCodes.UNAUTHORIZED,
-      "Token is Expired. Login Again"
+    console.log("Error in verifying token", error?.message);
+    return next(
+      new APIError(StatusCodes.UNAUTHORIZED, "Token is Expired. Login Again")
     );
   }
 

@@ -10,6 +10,7 @@ const template_router = express.Router();
 
 // Templates are shown to every user, so only admins can add them.
 template_router.post("/", validateJWT, validateAdmin, createTemplateController);
-template_router.get("/", validateJWT, getTemplatesController);
+// Listing templates is public: no login needed.
+template_router.get("/", getTemplatesController);
 
 export { template_router };

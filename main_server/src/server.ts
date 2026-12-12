@@ -1,3 +1,7 @@
+// CATCH ASYNC ERRORS IN EXPRESS WITHOUT USING TRY/CATCH BLOCK.
+// Must be the first import: it only wraps route handlers registered after it loads,
+// and the routers below are built while ./routes is imported.
+import "express-async-errors";
 import path from "path";
 import cors from "cors";
 import express from "express";
@@ -8,9 +12,6 @@ import { StatusCodes } from "http-status-codes";
 import { errorMiddleware } from "./middlewares/errorMiddleware";
 import { ListenToRedisEvents } from "./utility/stroreChatsToDB";
 import { generateJWT } from "./utility/genJWT";
-
-// CATCH ASYNC ERRORS IN EXPRESS WITHOUT USING TRY/CATCH BLOCK
-require("express-async-errors");
 
 // LOAD ENV VARS
 require("dotenv").config();
