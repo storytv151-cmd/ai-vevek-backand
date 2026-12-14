@@ -86,6 +86,12 @@ const usableLastResId = (session: any, model: string) => {
 const MESSAGES_PER_MINUTE = 20;
 
 // Image/video generation returns "no-image"/"no-video" (or nothing) when it fails.
+// A failed image/video generation: { error: reason } then done. No url and no text.
+const publishMediaFailure = async (sessionId: string, reason: string) => {
+  await redisClient.publish(`chat_sessions-${sessionId}`, JSON.stringify({ error: reason }));
+  await redisClient.publish(`chat_sessions-${sessionId}`, JSON.stringify({ done: true }));
+};
+
 const isMediaUrl = (url: any) => typeof url === "string" && url !== "" && !/^no-(image|video)$/.test(url);
 
 const findAllProjectIdsWithSession = async (userId: any, sessionId: any) => {
@@ -461,17 +467,26 @@ Examples:
         await asyncOperation(30000); // 30 seconds delay
       }
 
-      let aiRess = await generateImageResponse({ message, imageUrl: aiImage });
+      let aiRess = await generateImageResponse({
+        message,
+        imageUrl: aiImage,
+        context: { userId: user._id.toString(), sessionId, requestedModel },
+      });
+
+      // Failure: the stream gets { error } and never a url (a "no-image" url showed as a broken image in the app).
+      if (aiRess.error || !isMediaUrl(aiRess.url)) {
+        const reason = aiRess.error || "Image generation failed. Please try again.";
+        await publishMediaFailure(sessionId, reason);
+        replyDelivered = true;
+        return res.status(StatusCodes.OK).json({ message: "Image generation failed", error: reason });
+      }
 
       await redisClient.publish(
         `chat_sessions-${sessionId}`,
-        // aiRess
         JSON.stringify({
-          // url: aiRess.url && aiRess.url.includes("no-image") ? "" : aiRess.url,
           url: aiRess.url,
           text: aiRess.text ? aiRess.text : "",
         })
-        // JSON.stringify(aiRess)
       );
 
       if (user.imageLimit < 2 && isMediaUrl(aiRess.url)) {
@@ -491,6 +506,15 @@ Examples:
       }
 
       let aiRess = await generateVideoResponse({ message });
+
+      // Same rule as images: an error and no url.
+      if (!isMediaUrl(aiRess.url)) {
+        const reason = "Video generation failed. Please try again.";
+        console.error(`[video-gen] FAILED userId=${user._id.toString()} sessionId=${sessionId} promptChars=${message.length}`);
+        await publishMediaFailure(sessionId, reason);
+        replyDelivered = true;
+        return res.status(StatusCodes.OK).json({ message: "Video generation failed", error: reason });
+      }
 
       await redisClient.publish(
         `chat_sessions-${sessionId}`,
@@ -962,15 +986,18 @@ Examples:
       message: "Message created successfully",
     });
   } catch (error: any) {
-    console.error("Error while creating message:", error?.message);
+    console.error("Error while creating message:", error?.message, error?.stack);
     const mediaDown = isCreditError(error) && (req.body.isImageGenerate || req.body.isVideoGenerate);
     if (!replyDelivered) {
-      await publishChatError(
-        sessionId,
-        mediaDown
-          ? `${req.body.isVideoGenerate ? "Video" : "Image"} generation is unavailable right now. Please try again later.`
-          : "Something happened wrong"
-      );
+      if (req.body.isImageGenerate || req.body.isVideoGenerate) {
+        const kind = req.body.isVideoGenerate ? "Video" : "Image";
+        await publishMediaFailure(
+          sessionId,
+          mediaDown ? `${kind} generation is unavailable right now. Please try again later.` : `${kind} generation failed. Please try again.`
+        ).catch((e) => console.log("Could not publish media failure:", e?.message));
+      } else {
+        await publishChatError(sessionId, "Something happened wrong");
+      }
     }
     if (!res.headersSent) {
       res
