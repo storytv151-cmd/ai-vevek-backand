@@ -6,6 +6,8 @@
     "start": "node dist/server.js",
     "pm2-staging": "pm2 start npm --name staging-dc -- run staging-server",
     "build": "tsc",
+    "video-worker": "node dist/videoWorker.js",
+    "test": "tsc --outDir .test-build --sourceMap false && node --test tests/videoGeneration.test.cjs",
     "watch": "ts-node-dev --respawn --transpile-only src/server.ts  config:env/dev.env",
     "debug": "ts-node-dev --respawn --inspect-brk --transpile-only src/server.ts --config config:env/dev.env",
     "dev-build": "node dist/app.js  config:env/dev.env",

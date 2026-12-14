@@ -10,6 +10,7 @@ export interface IUser {
   memorableLimit: number;
   messageLimit: number;
   imageLimit: number;
+  videoCredits?: number;
   email: string;
   password: string;
   profileImage: Types.ObjectId;

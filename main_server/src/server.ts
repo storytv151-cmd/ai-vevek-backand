@@ -12,6 +12,7 @@ import { StatusCodes } from "http-status-codes";
 import { errorMiddleware } from "./middlewares/errorMiddleware";
 import { ListenToRedisEvents } from "./utility/stroreChatsToDB";
 import { generateJWT } from "./utility/genJWT";
+import { generationProxy } from "./routes/generationProxy";
 
 // LOAD ENV VARS
 require("dotenv").config();
@@ -25,6 +26,9 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
+
+// Video generation API (message_server). Before the body parsers: uploads are streamed through.
+app.use("/v1/generations", cors({ origin: true, credentials: true }), generationProxy);
 
 // FOR PARSING REQUEST BODY
 app.use(express.json());

@@ -63,6 +63,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import Perplexity from "@perplexity-ai/perplexity_ai";
 import { resetAllModelTracking } from "./services/modelTracking.service";
 import { webSocketVoiceAiController } from "./controllers/user/voice-chat.controller.";
+import { initVideoGeneration } from "./services/videoGeneration/bootstrap";
+import { videoConfig } from "./services/videoGeneration/config";
+import { redisClient } from "./utility/startServer";
 // export const CLAUDE_AI_PROVIDER = new OpenAI({
 //   apiKey: process.env.CLAUDE_API_KEY, // Your Claude API key
 //   baseURL: "https://api.anthropic.com/v1/", // Claude API endpoint
@@ -165,6 +168,8 @@ startServer(app, port)
     await ListenToRedisEvents();
     startChatFlushSweeper();
     webSocketVoiceAiController(http);
+    // Video generation: indexes, cached-balance hook and (by default) the queue worker in this process.
+    await initVideoGeneration(redisClient, { startWorker: videoConfig().runWorkerInApi });
   })
   .catch((error) => {
     console.error("Startup failed:", error?.message);

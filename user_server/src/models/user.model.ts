@@ -33,6 +33,12 @@ const userSchema = new Schema<IUser>(
       type: Number,
       default: 0,
     },
+    // Credits for video generation (changed by message_server, one atomic update at a time).
+    // No default on purpose: a user without the field has never had a balance, which is how
+    // message_server knows to give the one-time starter credits.
+    videoCredits: {
+      type: Number,
+    },
     email: {
       type: String,
     },
