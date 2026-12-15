@@ -7,8 +7,6 @@ export type VideoSubmitInput = {
   durationSec: number;
   aspectRatio: string;
   resolution: string;
-  negativePrompt?: string; // only for models that have the input
-  safetyChecker?: boolean; // only for models that have the input
 };
 
 export type VideoPrediction = {
@@ -23,10 +21,12 @@ export type VideoPollResult = {
 };
 
 export interface VideoProvider {
-  name: "replicate" | "mock";
+  name: "gemini" | "mock";
   submit(input: VideoSubmitInput): Promise<VideoPrediction>;
   poll(prediction: VideoPrediction): Promise<VideoPollResult>;
   cancel(prediction: VideoPrediction): Promise<void>;
+  // Downloads the finished video, when the provider's link needs credentials. Otherwise a plain GET is used.
+  download?(url: string): Promise<Buffer>;
 }
 
 // A provider call that failed. `retryable` = the provider answered and it is safe and useful to try the

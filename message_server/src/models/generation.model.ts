@@ -26,7 +26,7 @@ const generationSchema = new Schema(
     creditsRefunded: { type: Boolean, default: false },
     costUsd: { type: Number, required: true, default: 0 },
 
-    provider: { type: String, required: true }, // replicate | mock
+    provider: { type: String, required: true }, // gemini | mock (older: replicate)
     providerModel: { type: String, required: true },
     tier: { type: String, required: true },
     providerPredictionId: { type: String, default: null },

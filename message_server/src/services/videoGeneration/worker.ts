@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import mongoose, { Types } from "mongoose";
 import { GenerationModel } from "../../models/generation.model";
-import { FINAL_STATUSES, NEGATIVE_PROMPT, OPEN_STATUSES, videoConfig } from "./config";
+import { FINAL_STATUSES, OPEN_STATUSES, videoConfig } from "./config";
 import { videoDeps } from "./deps";
 import { FinalJobError } from "./errors";
 import { markGenerationFailed } from "./generation.service";
@@ -80,8 +80,6 @@ export const processGeneration = async (generationId: any): Promise<void> => {
         durationSec: gen.durationSec,
         aspectRatio: gen.aspectRatio,
         resolution: config.tier.resolution,
-        ...(config.tier.supportsNegativePrompt ? { negativePrompt: NEGATIVE_PROMPT } : {}),
-        ...(config.tier.supportsSafetyChecker ? { safetyChecker: true } : {}),
       });
     } catch (e: any) {
       // Only a clear "no" from the provider (429/5xx answer) is safe to try again later.
@@ -132,7 +130,7 @@ export const processGeneration = async (generationId: any): Promise<void> => {
   }
 
   // 3) Keep our own copy: the provider's URL stops working after about an hour.
-  const video = await videoDeps.download(outputUrl);
+  const video = provider.download ? await provider.download(outputUrl) : await videoDeps.download(outputUrl);
   const outputKey = `generations/${String(gen.userId)}/${gen._id}_${crypto.randomBytes(12).toString("hex")}/output.mp4`;
   await storage.put(outputKey, video, "video/mp4");
 

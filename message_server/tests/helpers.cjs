@@ -56,14 +56,14 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 // A provider whose every answer the test controls, and which counts what was asked of it.
 const fakeProvider = (script = {}) => {
   const p = {
-    name: "replicate",
+    name: "gemini",
     calls: { submit: 0, poll: 0, cancel: 0 },
     submitInputs: [],
     async submit(input) {
       p.calls.submit++;
       p.submitInputs.push(input);
       if (script.submit) return script.submit(p.calls.submit, input);
-      return { id: `pred_${p.calls.submit}`, pollUrl: `https://api.replicate.com/v1/predictions/pred_${p.calls.submit}` };
+      return { id: `pred_${p.calls.submit}` };
     },
     async poll(prediction) {
       p.calls.poll++;

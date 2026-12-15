@@ -28,7 +28,7 @@ export const initVideoGeneration = async (redisClient: any, opts: { startWorker:
 
   if (!config.enabled) console.log("[video-gen] VIDEO_GENERATION_ENABLED is off: submits are refused");
   if (config.providerName === "mock") {
-    console.warn("[video-gen] REPLICATE_API_TOKEN is not set: the MOCK provider is in use (sample video, no real generation)");
+    console.warn("[video-gen] GEMINI_VIDEO_API_KEY is not set: the MOCK provider is in use (sample video, no real generation)");
   }
 
   if (opts.startWorker) return startVideoWorker();

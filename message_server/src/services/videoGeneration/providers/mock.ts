@@ -1,6 +1,6 @@
 import { VideoPollResult, VideoPrediction, VideoProvider } from "./types";
 
-// MOCK PROVIDER: used only when REPLICATE_API_TOKEN is not set. It makes no video: about 8 seconds after
+// MOCK PROVIDER: used only when GEMINI_VIDEO_API_KEY is not set. It makes no video: about 8 seconds after
 // "submit" it reports success with a fixed sample mp4, so the whole pipeline can run locally.
 // Generations made with it are recorded with provider "mock".
 
@@ -14,7 +14,7 @@ export const createMockProvider = (delayMs = MOCK_DELAY_MS): VideoProvider => ({
   // The start time is part of the id, so a restarted worker can resume the "prediction".
   async submit() {
     const id = `mock_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    console.warn(`[video-gen] MOCK PROVIDER in use (no REPLICATE_API_TOKEN): prediction ${id} returns a sample video`);
+    console.warn(`[video-gen] MOCK PROVIDER in use (no GEMINI_VIDEO_API_KEY): prediction ${id} returns a sample video`);
     return { id };
   },
 

@@ -8,22 +8,17 @@ export type VideoTier = {
   resolution: string;
   durationSec: number;
   costPerSecondUsd: number;
-  // Inputs the model defines. Sending an input a model does not have risks a rejected request.
-  supportsNegativePrompt: boolean;
-  supportsSafetyChecker: boolean;
 };
 
 // The client never chooses the model: VIDEO_MODEL_TIER does, on the server.
 const TIERS: Record<string, VideoTier> = {
   standard: {
-    model: "bytedance/seedance-1-lite",
+    // Gemini API (Interactions API). It has no negative-prompt input; content is steered by the safety
+    // suffix on every prompt, and Google applies its own filters.
+    model: "gemini-omni-1.2-flash",
     resolution: "720p",
     durationSec: 5,
-    costPerSecondUsd: 0.045, // $0.225 per 5 s clip
-    // Checked against the model's published input list (2026-12-14): it has neither input. Content is
-    // steered by the safety suffix on every prompt; the provider applies its own moderation.
-    supportsNegativePrompt: false,
-    supportsSafetyChecker: false,
+    costPerSecondUsd: 0.07, // about $0.35 per 5 s clip at 720p (Google's published estimate, Dec 2026)
   },
 };
 
@@ -36,7 +31,8 @@ export const videoConfig = () => {
   const requestedTier = (process.env.VIDEO_MODEL_TIER || "standard").trim().toLowerCase();
   const tierName = TIERS[requestedTier] ? requestedTier : "standard";
   const tier = TIERS[tierName];
-  const replicateToken = (process.env.REPLICATE_API_TOKEN || "").trim();
+  // Its own key, so video can use a different Google project than chat (GEMINI_API_KEY).
+  const geminiVideoKey = (process.env.GEMINI_VIDEO_API_KEY || "").trim();
   return {
     // Kill switch: anything but "false"/"0"/"off" leaves the feature on.
     enabled: !/^(false|0|off|no)$/i.test((process.env.VIDEO_GENERATION_ENABLED || "true").trim()),
@@ -55,8 +51,8 @@ export const videoConfig = () => {
       .map((e) => e.trim().toLowerCase())
       .filter(Boolean),
     runWorkerInApi: !/^(false|0|off|no)$/i.test((process.env.RUN_WORKER_IN_API || "true").trim()),
-    replicateToken,
-    providerName: replicateToken ? ("replicate" as const) : ("mock" as const),
+    geminiVideoKey,
+    providerName: geminiVideoKey ? ("gemini" as const) : ("mock" as const),
     submitsPerMinute: 5,
     videosPerDay: 20,
     timeoutMs: intEnv("VIDEO_TIMEOUT_MS", 8 * 60 * 1000, 1),
@@ -71,9 +67,8 @@ export const videoConfig = () => {
 export const DEFAULT_MOTION_PROMPT =
   "Bring this photo to life with natural, subtle motion and a gentle camera move";
 export const PROMPT_SAFETY_SUFFIX = ", family friendly, fully clothed, non-explicit";
-export const NEGATIVE_PROMPT =
-  "nudity, nude, naked, nsfw, sexual content, explicit, pornographic, lingerie, gore, blood, graphic injury, violence, weapons, self-harm";
 
-export const ASPECT_RATIOS = ["16:9", "9:16", "1:1"] as const;
+// The model makes only these two.
+export const ASPECT_RATIOS = ["16:9", "9:16"] as const;
 export const FINAL_STATUSES = ["succeeded", "failed", "canceled"] as const;
 export const OPEN_STATUSES = ["queued", "processing"] as const;

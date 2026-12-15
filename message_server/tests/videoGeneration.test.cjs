@@ -8,7 +8,7 @@ process.env.JWT_SECRET = "test-secret";
 process.env.NODE_ENV = "test";
 process.env.CREDITS_PER_VIDEO_GENERATION = "2";
 process.env.VIDEO_POLL_INTERVAL_MS = "1";
-process.env.REPLICATE_API_TOKEN = "r8_test_token";
+process.env.GEMINI_VIDEO_API_KEY = "test-gemini-key";
 delete process.env.VIDEO_GENERATION_ENABLED;
 process.env.VIDEO_STARTER_CREDITS = "0"; // most tests set balances themselves
 
@@ -25,7 +25,7 @@ const service = load("services/videoGeneration/generation.service.js");
 const credits = load("services/videoGeneration/credits.js");
 const worker = load("services/videoGeneration/worker.js");
 const queue = load("services/videoGeneration/queue.js");
-const { createReplicateProvider } = load("services/videoGeneration/providers/replicate.js");
+const { createGeminiVideoProvider } = load("services/videoGeneration/providers/gemini.js");
 const { createGenerationRouter } = load("routes/generation.route.js");
 const { APIError } = load("errors/apiError.js");
 
@@ -76,9 +76,9 @@ test("submit deducts the credit cost and records cost, provider and tier", async
   assert.equal(await balance(user), 5 - COST);
   assert.equal(generation.status, "queued");
   assert.equal(generation.creditCost, COST);
-  assert.equal(generation.costUsd, 0.225);
-  assert.equal(generation.provider, "replicate");
-  assert.equal(generation.providerModel, "bytedance/seedance-1-lite");
+  assert.equal(generation.costUsd, 0.35);
+  assert.equal(generation.provider, "gemini");
+  assert.equal(generation.providerModel, "gemini-omni-1.2-flash");
   assert.equal(generation.tier, "standard");
   assert.equal(generation.durationSec, 5);
   assert.ok(await queue.hasVideoJob(generation._id), "the job id is the generation id");
@@ -215,7 +215,6 @@ test("worker: submit, save the prediction before polling, succeed, store our own
 
   assert.equal(savedBeforePoll.providerPredictionId, "pred_1");
   assert.equal(savedBeforePoll.status, "processing");
-  assert.ok(savedBeforePoll.providerPollUrl);
   const g = await GenerationModel.findById(generation._id).lean();
   assert.equal(g.status, "succeeded");
   assert.ok(fakes.stored.has(g.outputKey), "the mp4 is in our storage");
@@ -284,7 +283,7 @@ test("a submit refused with 429/5xx is retried later (it was not accepted), stil
   const user = await newUser(10);
   provider = fakeProvider({
     submit: async (n) => {
-      if (n === 1) throw new ProviderError("Replicate submit failed: 503", { status: 503, retryable: true });
+      if (n === 1) throw new ProviderError("Gemini submit failed: 503", { status: 503, retryable: true });
       return { id: "pred_ok" };
     },
   });
@@ -387,64 +386,109 @@ test("a job whose worker died is claimed again once its lock runs out", async ()
   assert.equal(await queue.claimVideoJob("third-worker"), null, "a held lock is respected");
 });
 
-// ---------------------------------------------------------------- Replicate HTTP client
+// ---------------------------------------------------------------- Gemini HTTP client
 
-test("Replicate client: request shape, retries on 5xx, array output, cancel", async () => {
+test("Gemini client: background submit, photo inline, poll states, cancel, keyed download", async () => {
   const seen = [];
-  let submitHits = 0;
+  let pollReply = { status: "in_progress" };
+  let submitReply = { status: 200, body: { id: "int_1", status: "in_progress" } };
   const server = http.createServer((req, res) => {
-    let body = "";
-    req.on("data", (c) => (body += c));
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
-      seen.push({ method: req.method, url: req.url, auth: req.headers.authorization, body: body ? JSON.parse(body) : null });
-      res.setHeader("Content-Type", "application/json");
-      if (req.method === "POST" && req.url.endsWith("/predictions")) {
-        submitHits++;
-        if (submitHits < 3) { res.statusCode = 503; return res.end(JSON.stringify({ detail: "busy" })); }
-        res.statusCode = 201;
-        return res.end(JSON.stringify({ id: "abc123", urls: { get: `http://127.0.0.1:${server.address().port}/v1/predictions/abc123` } }));
+      const raw = Buffer.concat(chunks).toString();
+      seen.push({ method: req.method, url: req.url, key: req.headers["x-goog-api-key"], body: raw ? JSON.parse(raw) : null });
+      if (req.method === "POST" && req.url === "/v1beta/interactions") {
+        res.statusCode = submitReply.status;
+        res.setHeader("Content-Type", "application/json");
+        return res.end(JSON.stringify(submitReply.body));
       }
-      if (req.method === "GET") return res.end(JSON.stringify({ status: "succeeded", output: ["https://replicate.delivery/x/out.mp4"] }));
-      if (req.url.endsWith("/cancel")) return res.end(JSON.stringify({ status: "canceled" }));
+      if (req.method === "GET" && req.url === "/v1beta/interactions/int_1") {
+        res.setHeader("Content-Type", "application/json");
+        return res.end(JSON.stringify(pollReply));
+      }
+      if (req.method === "POST" && req.url === "/v1beta/interactions/int_1/cancel") return res.end("{}");
+      if (req.method === "GET" && req.url.startsWith("/v1beta/files/f1:download")) {
+        if (req.headers["x-goog-api-key"] !== "g_secret") { res.statusCode = 403; return res.end(); }
+        return res.end(Buffer.from("MP4DATA"));
+      }
       res.statusCode = 404; res.end("{}");
     });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const base = `http://127.0.0.1:${server.address().port}/v1`;
-  const client = createReplicateProvider("r8_secret", { baseUrl: base, retryDelayMs: 1 });
+  const base = `http://127.0.0.1:${server.address().port}/v1beta`;
+  const client = createGeminiVideoProvider("g_secret", {
+    baseUrl: base,
+    retryDelayMs: 1,
+    fetchImage: async (url) => { assert.equal(url, "https://cdn.test/a.jpg"); return { data: Buffer.from("JPEGBYTES"), mimeType: "image/jpeg" }; },
+  });
   try {
-    const prediction = await client.submit({ model: "bytedance/seedance-1-lite", prompt: "p", image: "https://cdn.test/a.jpg", durationSec: 5, aspectRatio: "9:16", resolution: "720p" });
-    assert.equal(submitHits, 3, "two 503 answers were retried");
-    assert.deepEqual(prediction, { id: "abc123", pollUrl: `${base}/predictions/abc123` });
+    // Photo to video: background mode, photo inline as base64, then the prompt.
+    const prediction = await client.submit({ model: "gemini-omni-1.2-flash", prompt: "p, family friendly", image: "https://cdn.test/a.jpg", durationSec: 5, aspectRatio: "9:16", resolution: "720p" });
+    assert.deepEqual(prediction, { id: "int_1" });
     const sent = seen[seen.length - 1];
-    assert.equal(sent.url, "/v1/models/bytedance/seedance-1-lite/predictions");
-    assert.equal(sent.auth, "Bearer r8_secret");
-    assert.deepEqual(Object.keys(sent.body), ["input"]);
-    assert.equal(sent.body.input.duration, 5);
-    assert.equal(sent.body.input.aspect_ratio, "9:16");
-    assert.equal(sent.body.input.resolution, "720p");
-    assert.equal(sent.body.input.camera_fixed, false);
-    // seedance-1-lite defines neither input, so neither is sent unless a model's tier asks for it.
-    assert.equal("negative_prompt" in sent.body.input, false);
-    assert.equal("enable_safety_checker" in sent.body.input, false);
-    assert.deepEqual(Object.keys(sent.body.input).sort(), ["aspect_ratio", "camera_fixed", "duration", "image", "prompt", "resolution"]);
-    assert.equal(sent.body.input.image, "https://cdn.test/a.jpg");
+    assert.equal(sent.key, "g_secret");
+    assert.equal(sent.body.model, "gemini-omni-1.2-flash");
+    assert.equal(sent.body.background, true);
+    assert.deepEqual(sent.body.input, [
+      { type: "image", data: Buffer.from("JPEGBYTES").toString("base64"), mime_type: "image/jpeg" },
+      { type: "text", text: "p, family friendly" },
+    ]);
+    assert.deepEqual(sent.body.response_format, { type: "video", aspect_ratio: "9:16", resolution: "720p", duration: "5s", delivery: "uri" });
 
-    assert.deepEqual(await client.poll(prediction), { status: "succeeded", outputUrl: "https://replicate.delivery/x/out.mp4" });
+    // Text to video: no image part. A data URI photo is passed through without a download.
+    await client.submit({ model: "m", prompt: "only text", durationSec: 5, aspectRatio: "16:9", resolution: "720p" });
+    assert.deepEqual(seen[seen.length - 1].body.input, [{ type: "text", text: "only text" }]);
+    await client.submit({ model: "m", prompt: "x", image: "data:image/png;base64,QUJD", durationSec: 5, aspectRatio: "16:9", resolution: "720p" });
+    assert.deepEqual(seen[seen.length - 1].body.input[0], { type: "image", data: "QUJD", mime_type: "image/png" });
+
+    // A refused submit is not retried automatically (a retried POST could start a second paid video).
+    const before = seen.length;
+    submitReply = { status: 503, body: { error: { message: "overloaded" } } };
+    await assert.rejects(client.submit({ model: "m", prompt: "x", durationSec: 5, aspectRatio: "16:9", resolution: "720p" }), (e) => e.status === 503 && e.retryable && !e.ambiguous);
+    assert.equal(seen.length, before + 1);
+    submitReply = { status: 400, body: { error: { message: "bad aspect" } } };
+    await assert.rejects(client.submit({ model: "m", prompt: "x", durationSec: 5, aspectRatio: "16:9", resolution: "720p" }), (e) => e.status === 400 && !e.retryable);
+
+    // Poll states.
+    assert.deepEqual(await client.poll(prediction), { status: "processing" });
+    pollReply = { status: "completed", steps: [{ type: "user_input", content: [{ type: "image", data: "huge" }] }, { type: "thought" }, { type: "model_output", content: [{ type: "video", mime_type: "video/mp4", uri: `${base}/files/f1:download?alt=media` }] }] };
+    assert.deepEqual(await client.poll(prediction), { status: "succeeded", outputUrl: `${base}/files/f1:download?alt=media` });
+    pollReply = { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: "I can't make that." }] }] };
+    const blocked = await client.poll(prediction);
+    assert.equal(blocked.status, "failed");
+    assert.match(blocked.error, /safety filter/);
+    pollReply = { status: "failed", errors: [{ code: "RESOURCE_EXHAUSTED", message: "quota" }] };
+    assert.deepEqual(await client.poll(prediction), { status: "failed", error: "failed: RESOURCE_EXHAUSTED: quota" });
+    pollReply = { status: "cancelled" };
+    assert.equal((await client.poll(prediction)).status, "canceled");
+    pollReply = { status: "incomplete" };
+    assert.equal((await client.poll(prediction)).status, "failed");
+
     await client.cancel(prediction);
-    assert.equal(seen[seen.length - 1].url, "/v1/predictions/abc123/cancel");
+    assert.equal(seen[seen.length - 1].url, "/v1beta/interactions/int_1/cancel");
 
-    // Text-to-video sends no image; a poll URL on another host is ignored (the token stays with the API).
-    await client.submit({ model: "bytedance/seedance-1-lite", prompt: "p", durationSec: 5, aspectRatio: "16:9", resolution: "720p" });
-    assert.equal("image" in seen[seen.length - 1].body.input, false);
-    await client.submit({ model: "some/other-model", prompt: "p", durationSec: 5, aspectRatio: "16:9", resolution: "720p", negativePrompt: "nudity", safetyChecker: true });
-    assert.equal(seen[seen.length - 1].body.input.negative_prompt, "nudity");
-    assert.equal(seen[seen.length - 1].body.input.enable_safety_checker, true);
-    await client.poll({ id: "abc123", pollUrl: "http://evil.test/steal" });
-    assert.equal(seen[seen.length - 1].url, "/v1/predictions/abc123");
+    // Download sends the key, and only to the API host.
+    assert.equal((await client.download(`${base}/files/f1:download?alt=media`)).toString(), "MP4DATA");
+    await assert.rejects(client.download("https://evil.test/files/f1:download?alt=media"), /refusing to send the API key/);
   } finally {
     server.close();
   }
+});
+
+test("worker downloads through the provider when it has its own download", async () => {
+  const user = await newUser(10);
+  provider = fakeProvider();
+  provider.downloaded = [];
+  provider.download = async (url) => { provider.downloaded.push(url); return Buffer.from("keyed-mp4"); };
+  fakes = installFakes(videoDeps, provider);
+  const { generation } = await submit(user);
+  await runJobOnce();
+  const g = await GenerationModel.findById(generation._id).lean();
+  assert.equal(g.status, "succeeded");
+  assert.deepEqual(provider.downloaded, ["https://provider.test/out.mp4"]);
+  assert.equal(fakes.downloads, 0, "the plain download was not used");
+  assert.equal(fakes.stored.get(g.outputKey).toString(), "keyed-mp4");
 });
 
 // ---------------------------------------------------------------- HTTP API
@@ -511,8 +555,10 @@ test("HTTP API: rules, envelope, owner-only access, limits, and prompts never in
   }
   r = await call("POST", "/video", { token: tok, form: { prompt: "x".repeat(2001) } });
   assert.equal(r.status, 400);
-  r = await call("POST", "/video", { token: tok, form: { prompt: USER_PROMPT, aspectRatio: "4:3" } });
-  assert.equal(r.status, 400);
+  for (const aspectRatio of ["4:3", "1:1"]) {
+    r = await call("POST", "/video", { token: tok, form: { prompt: USER_PROMPT, aspectRatio } });
+    assert.equal(r.status, 400, `aspectRatio ${aspectRatio} is rejected`);
+  }
   r = await call("POST", "/video", { token: tok, form: { prompt: USER_PROMPT, idempotencyKey: "short" } });
   assert.equal(r.status, 400);
   r = await call("POST", "/video", { token: tok, form: { prompt: USER_PROMPT, durationSec: "10" } });
@@ -615,7 +661,7 @@ test("HTTP API: rules, envelope, owner-only access, limits, and prompts never in
     assert.ok(!body.includes(USER_PROMPT), "user prompt leaked");
     assert.ok(!body.includes("Bring this photo to life"), "default prompt leaked");
     assert.ok(!/"prompt"/i.test(body), "a prompt field leaked");
-    assert.ok(!/providerModel|seedance|costUsd|errorDetail|providerPredictionId/.test(body), "an internal field leaked");
+    assert.ok(!/providerModel|omni|costUsd|errorDetail|providerPredictionId/.test(body), "an internal field leaked");
   }
 });
 
@@ -689,7 +735,7 @@ test("/v1 auth: Bearer and bare tokens both work; each 401 cause has its own rea
   assert.equal(config.json.data.creditBalance, 4 - COST);
   assert.equal(config.json.data.creditCost, COST);
   assert.equal(config.json.data.enabled, true);
-  assert.deepEqual(config.json.data.aspectRatios, ["16:9", "9:16", "1:1"]);
+  assert.deepEqual(config.json.data.aspectRatios, ["16:9", "9:16"]);
   assert.equal(config.json.data.durationSec, 5);
   assert.equal((await get("/config")).status, 401);
 
@@ -742,7 +788,7 @@ test("VIDEO_UNLIMITED_EMAILS: that account pays no credits and has no daily limi
   for (let i = 0; i < 3; i++) {
     const { generation } = await submit(vip);
     assert.equal(generation.creditCost, 0);
-    assert.equal(generation.costUsd, 0.225, "the provider cost is still recorded");
+    assert.equal(generation.costUsd, 0.35, "the provider cost is still recorded");
   }
   assert.equal(await balance(vip), undefined, "no balance was created or touched");
 
