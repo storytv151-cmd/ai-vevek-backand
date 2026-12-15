@@ -56,6 +56,16 @@ export const getCreditBalance = async (userId: any): Promise<number> => {
   return Number(u?.videoCredits) || 0;
 };
 
+// True for the accounts listed in VIDEO_UNLIMITED_EMAILS. The email is read from the user document
+// itself (not from the token or a cache), and compared exactly, ignoring case.
+export const isUnlimitedUser = async (userId: any): Promise<boolean> => {
+  const { unlimitedEmails } = videoConfig();
+  if (unlimitedEmails.length === 0) return false;
+  const u = await users().findOne({ _id: oid(userId) }, { projection: { email: 1 } });
+  const email = typeof u?.email === "string" ? u.email.trim().toLowerCase() : "";
+  return email !== "" && unlimitedEmails.includes(email);
+};
+
 // The balance the user can spend on their next video: their balance, or, if they never had one, the
 // starter credits they will get on first use.
 export const getAvailableCredits = async (userId: any): Promise<number> => {

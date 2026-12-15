@@ -48,6 +48,12 @@ export const videoConfig = () => {
     starterCredits: intEnv("VIDEO_STARTER_CREDITS", 3),
     // Guest logins can be created without limit, so they get no free credits unless this is turned on.
     starterCreditsForGuests: /^(true|1|on|yes)$/i.test((process.env.VIDEO_STARTER_CREDITS_FOR_GUESTS || "false").trim()),
+    // Accounts (login emails, comma separated) that make videos without credits and without the daily
+    // limit, e.g. the store review account. Every video they make is still paid for at the provider.
+    unlimitedEmails: (process.env.VIDEO_UNLIMITED_EMAILS || "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean),
     runWorkerInApi: !/^(false|0|off|no)$/i.test((process.env.RUN_WORKER_IN_API || "true").trim()),
     replicateToken,
     providerName: replicateToken ? ("replicate" as const) : ("mock" as const),

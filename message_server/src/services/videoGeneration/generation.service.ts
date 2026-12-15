@@ -10,7 +10,7 @@ import {
   PROMPT_SAFETY_SUFFIX,
   videoConfig,
 } from "./config";
-import { addCredits, deductCredits, ensureStarterCredits, refundGenerationOnce } from "./credits";
+import { addCredits, deductCredits, ensureStarterCredits, isUnlimitedUser, refundGenerationOnce } from "./credits";
 import { videoDeps } from "./deps";
 import { GenerationError } from "./errors";
 
@@ -146,7 +146,10 @@ export const submitVideoGeneration = async ({ userId, body, file }: SubmitArgs) 
     throw new GenerationError(429, "RATE_LIMITED", "Too many requests. Please wait a minute.", Math.max(1, resetInSec));
   }
   const today = await GenerationModel.countDocuments({ userId: oid(userId), kind: "video", createdAt: { $gte: startOfUtcDay() } });
-  if (today >= config.videosPerDay) {
+  // Accounts in VIDEO_UNLIMITED_EMAILS pay no credits and have no daily limit (the per-minute limit stays).
+  const unlimited = await isUnlimitedUser(userId);
+  const creditCost = unlimited ? 0 : config.creditCost;
+  if (!unlimited && today >= config.videosPerDay) {
     const secondsLeft = Math.ceil((startOfUtcDay().getTime() + 24 * 3600 * 1000 - Date.now()) / 1000);
     throw new GenerationError(429, "DAILY_LIMIT_REACHED", `You can create ${config.videosPerDay} videos a day. Please try again tomorrow.`, secondsLeft);
   }
@@ -165,8 +168,8 @@ export const submitVideoGeneration = async ({ userId, body, file }: SubmitArgs) 
   }
 
   // 3) Credits: one conditional update, so two requests can never spend the same credit.
-  await ensureStarterCredits(userId);
-  if (!(await deductCredits(userId, config.creditCost))) {
+  if (!unlimited) await ensureStarterCredits(userId);
+  if (!(await deductCredits(userId, creditCost))) {
     throw new GenerationError(402, "INSUFFICIENT_CREDITS", "You don't have enough credits for a video.");
   }
 
@@ -186,7 +189,7 @@ export const submitVideoGeneration = async ({ userId, body, file }: SubmitArgs) 
         sourceImageMime: imageMime,
         durationSec: config.tier.durationSec,
         aspectRatio,
-        creditCost: config.creditCost,
+        creditCost,
         creditsRefunded: false,
         costUsd: config.costUsd,
         provider: config.providerName,
@@ -197,7 +200,7 @@ export const submitVideoGeneration = async ({ userId, body, file }: SubmitArgs) 
     ).toObject();
   } catch (e: any) {
     // No record exists to carry the refund flag, so the credits go straight back.
-    await addCredits(userId, config.creditCost);
+    await addCredits(userId, creditCost);
     if (e?.code === 11000 && idempotencyKey) {
       // The same key arrived twice at the same moment: the other request made the generation.
       const existing = await GenerationModel.findOne({ userId: oid(userId), idempotencyKey }).lean();
@@ -217,7 +220,7 @@ export const submitVideoGeneration = async ({ userId, body, file }: SubmitArgs) 
   }
 
   console.log(
-    `[video-gen] queued generation=${generationId} user=${userId} mode=${mode} provider=${config.providerName} tier=${config.tierName} credits=${config.creditCost}`
+    `[video-gen] queued generation=${generationId} user=${userId} mode=${mode} provider=${config.providerName} tier=${config.tierName} credits=${creditCost}${unlimited ? " (unlimited account)" : ""}`
   );
   return { generation, replayed: false };
 };

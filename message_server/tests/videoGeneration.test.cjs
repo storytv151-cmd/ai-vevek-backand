@@ -712,3 +712,68 @@ test("config shows the starter credits a new user will get, and none for guests"
     process.env.VIDEO_STARTER_CREDITS = "0";
   }
 });
+
+// ---------------------------------------------------------------- unlimited accounts
+
+test("VIDEO_UNLIMITED_EMAILS: that account pays no credits and has no daily limit; nobody else is affected", async (t) => {
+  const { validateV1Auth, v1AuthDeps } = load("middlewares/validateV1Auth.js");
+  const credits3 = load("services/videoGeneration/credits.js");
+  process.env.VIDEO_UNLIMITED_EMAILS = " Review.Account@Example.com , second@example.com";
+  process.env.VIDEO_STARTER_CREDITS = "3";
+  t.after(() => { delete process.env.VIDEO_UNLIMITED_EMAILS; process.env.VIDEO_STARTER_CREDITS = "0"; });
+
+  const vip = await newUser(undefined); // no balance at all
+  await users().updateOne({ _id: vip }, { $set: { email: "review.account@example.com" } });
+  const lookalike = await newUser(0);
+  await users().updateOne({ _id: lookalike }, { $set: { email: "review.account@example.com.evil.test" } });
+  const prefix = await newUser(0);
+  await users().updateOne({ _id: prefix }, { $set: { email: "xreview.account@example.com" } });
+  const noEmail = await newUser(0);
+
+  assert.equal(await credits3.isUnlimitedUser(vip), true);
+  for (const other of [lookalike, prefix, noEmail]) {
+    assert.equal(await credits3.isUnlimitedUser(other), false);
+    await assert.rejects(submit(other), (e) => e.code === "INSUFFICIENT_CREDITS");
+  }
+
+  // Past the daily limit already, and with no credits: still accepted, free, and nothing is granted or charged.
+  const filler = Array.from({ length: 25 }, () => ({ userId: vip, kind: "video", status: "succeeded", mode: "text", prompt: "p", durationSec: 5, aspectRatio: "16:9", provider: "mock", providerModel: "m", tier: "standard" }));
+  await GenerationModel.insertMany(filler);
+  for (let i = 0; i < 3; i++) {
+    const { generation } = await submit(vip);
+    assert.equal(generation.creditCost, 0);
+    assert.equal(generation.costUsd, 0.225, "the provider cost is still recorded");
+  }
+  assert.equal(await balance(vip), undefined, "no balance was created or touched");
+
+  // A failed video of an unlimited account refunds nothing (it cost nothing).
+  const { generation: failing } = await submit(vip);
+  await service.markGenerationFailed(failing._id, "failed");
+  assert.equal(await balance(vip), undefined);
+
+  // The per-minute limit still applies to it.
+  fakes.submitCount = 6;
+  await assert.rejects(submit(vip), (e) => e.code === "RATE_LIMITED");
+  fakes.submitCount = 1;
+
+  // Config tells the app.
+  v1AuthDeps.findUser = async (id) => ({ _id: id, userRole: "USER" });
+  const app = express();
+  app.use("/v1/generations", createGenerationRouter(validateV1Auth));
+  const port = await freePort();
+  const server = await new Promise((r) => { const s = app.listen(port, "127.0.0.1", () => r(s)); });
+  t.after(() => server.close());
+  const config = async (id) => (await (await fetch(`http://127.0.0.1:${port}/v1/generations/config`, { headers: { Authorization: `Bearer ${jwt.sign({ id: String(id) }, process.env.JWT_SECRET)}` } })).json()).data;
+  const vipConfig = await config(vip);
+  assert.equal(vipConfig.unlimited, true);
+  assert.equal(vipConfig.creditCost, 0);
+  assert.equal(vipConfig.limits.videosPerDay, null);
+  const otherConfig = await config(lookalike);
+  assert.equal(otherConfig.unlimited, false);
+  assert.equal(otherConfig.creditCost, COST);
+  assert.equal(otherConfig.limits.videosPerDay, 20);
+
+  // With the setting empty, nobody is unlimited.
+  delete process.env.VIDEO_UNLIMITED_EMAILS;
+  assert.equal(await credits3.isUnlimitedUser(vip), false);
+});

@@ -4,7 +4,7 @@ import { APIError } from "../errors/apiError";
 import { V1AuthError, validateV1Auth } from "../middlewares/validateV1Auth";
 import { Request } from "../types/request.types";
 import { ASPECT_RATIOS, videoConfig } from "../services/videoGeneration/config";
-import { getAvailableCredits } from "../services/videoGeneration/credits";
+import { getAvailableCredits, isUnlimitedUser } from "../services/videoGeneration/credits";
 import { GenerationError } from "../services/videoGeneration/errors";
 import {
   getGenerationForUser,
@@ -80,17 +80,20 @@ export const createGenerationRouter = (auth: Auth = validateV1Auth) => {
   // What the app needs before offering a video: the balance, the price and the allowed options.
   router.get("/config", auth, async (req: Request, res: Response) => {
     const config = videoConfig();
+    const unlimited = await isUnlimitedUser(req.authUser._id);
     ok(res, 200, {
       enabled: config.enabled,
+      // An unlimited account pays nothing: creditCost is 0 for it, whatever its balance.
+      unlimited,
       creditBalance: await getAvailableCredits(req.authUser._id),
-      creditCost: config.creditCost,
+      creditCost: unlimited ? 0 : config.creditCost,
       durationSec: config.tier.durationSec,
       aspectRatios: ASPECT_RATIOS,
       defaultAspectRatio: "16:9",
       maxPromptLength: 2000,
       maxImageBytes: 10 * 1024 * 1024,
       imageTypes: ["image/jpeg", "image/png", "image/webp"],
-      limits: { submitsPerMinute: config.submitsPerMinute, videosPerDay: config.videosPerDay },
+      limits: { submitsPerMinute: config.submitsPerMinute, videosPerDay: unlimited ? null : config.videosPerDay },
       pollAfterMs: config.pollAfterMs,
       estimatedSeconds: config.estimatedSeconds,
     });
