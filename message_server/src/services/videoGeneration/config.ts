@@ -22,7 +22,10 @@ const TIERS: Record<string, VideoTier> = {
   },
 };
 
-const intEnv = (name: string, fallback: number, min = 0) => {
+// Google Play review account: unlimited videos (no credits, no daily limit) so reviewers can test the feature.
+const BUILT_IN_UNLIMITED_EMAILS = ["aivana.review@gmail.com"];
+
+const intEnv =(name: string, fallback: number, min = 0) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= min ? Math.floor(n) : fallback;
 };
@@ -46,10 +49,16 @@ export const videoConfig = () => {
     starterCreditsForGuests: /^(true|1|on|yes)$/i.test((process.env.VIDEO_STARTER_CREDITS_FOR_GUESTS || "false").trim()),
     // Accounts (login emails, comma separated) that make videos without credits and without the daily
     // limit, e.g. the store review account. Every video they make is still paid for at the provider.
-    unlimitedEmails: (process.env.VIDEO_UNLIMITED_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
+    // BUILT_IN_UNLIMITED_EMAILS always count, so the review account works even where the env var is unset.
+    unlimitedEmails: Array.from(
+      new Set([
+        ...BUILT_IN_UNLIMITED_EMAILS,
+        ...(process.env.VIDEO_UNLIMITED_EMAILS || "")
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      ])
+    ),
     runWorkerInApi: !/^(false|0|off|no)$/i.test((process.env.RUN_WORKER_IN_API || "true").trim()),
     geminiVideoKey,
     providerName: geminiVideoKey ? ("gemini" as const) : ("mock" as const),
